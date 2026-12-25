@@ -3,15 +3,15 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Glyphstream — Monochrome ASCII Video Player</title>
+    <title>Glyphstream — Real-Time ASCII Video Studio</title>
     <meta
       name="description"
-      content="Upload a video to Cloudinary and share a real-time monochrome ASCII playback link. Zero-build static HTML, CSS, and JavaScript."
+      content="Convert videos to real-time ASCII art directly in your browser with monochrome, RGB, sepia, duotone, and posterize filters plus PNG and MP4 export."
     />
-    <meta property="og:title" content="Glyphstream — Monochrome ASCII Video Player" />
+    <meta property="og:title" content="Glyphstream — Real-Time ASCII Video Studio" />
     <meta
       property="og:description"
-      content="Upload a video to Cloudinary and share a real-time monochrome ASCII playback link."
+      content="Convert videos to real-time ASCII art directly in your browser with lightweight filters and client-side PNG and MP4 export."
     />
     <meta property="og:type" content="website" />
     <meta name="twitter:card" content="summary_large_image" />
@@ -26,73 +26,23 @@
   <body>
     <div id="app" class="app-shell">
       <!-- Top Header -->
-      <header class="topbar" id="creator-header">
-        <a href="./index.html" class="brand" id="brand-link">Glyphstream</a>
-        <div class="topbar-meta" id="header-status">Monochrome ASCII</div>
+      <header class="topbar">
+        <a href="./index.html" class="brand">Glyphstream</a>
+        <div class="topbar-meta">Client-Side ASCII Studio</div>
         <button type="button" class="btn btn-primary" id="header-upload-btn">
           Select Video
         </button>
       </header>
 
-      <!-- Minimal Viewer Header (shown when opened via share link) -->
-      <header class="topbar topbar-viewer hidden" id="viewer-header">
-        <div class="viewer-title-group">
-          <a href="./index.html" class="brand brand-sm">Glyphstream</a>
-          <span class="sep" aria-hidden="true">/</span>
-          <span class="viewer-name" id="viewer-video-name">Shared Video</span>
-        </div>
-        <div class="viewer-actions">
-          <button type="button" class="btn btn-ghost" id="viewer-adjust-btn" aria-expanded="false">
-            Adjust
-          </button>
-          <button type="button" class="btn btn-primary" id="viewer-copy-btn">
-            Copy Link
-          </button>
-          <a href="./index.html" class="btn btn-ghost">New</a>
-        </div>
-      </header>
-
-      <!-- Collapsible Viewer Controls Strip -->
-      <div class="viewer-drawer hidden" id="viewer-drawer">
-        <div class="drawer-inner">
-          <div class="segmented" role="group" aria-label="Color mode">
-            <button type="button" class="seg-btn active" data-color="mono" id="v-mode-mono">Mono</button>
-            <button type="button" class="seg-btn" data-color="rgb" id="v-mode-rgb">RGB</button>
-          </div>
-          <button type="button" class="btn btn-outline btn-sm" id="v-invert-btn" aria-pressed="false">
-            Invert
-          </button>
-          <label class="inline-slider">
-            <span>Cols</span>
-            <input type="range" id="v-cols" min="48" max="180" step="2" value="112" />
-            <span class="mono-val" id="v-cols-val">112</span>
-          </label>
-          <label class="inline-slider">
-            <span>Aspect</span>
-            <input type="range" id="v-aspect" min="0.35" max="0.85" step="0.01" value="0.54" />
-            <span class="mono-val" id="v-aspect-val">0.54</span>
-          </label>
-          <select id="v-speed" class="select-sm" aria-label="Playback speed">
-            <option value="0.25">0.25×</option>
-            <option value="0.5">0.5×</option>
-            <option value="1" selected>1×</option>
-            <option value="1.25">1.25×</option>
-            <option value="1.5">1.5×</option>
-            <option value="2">2×</option>
-          </select>
-        </div>
-      </div>
-
       <!-- Main Workspace -->
-      <main class="workspace" id="workspace">
-        <!-- Hidden Video & Offscreen Demo Canvas -->
+      <main class="workspace">
+        <!-- Hidden Video, Demo Canvas & File Picker -->
         <video
           id="source-video"
           class="hidden-media"
           playsinline
           loop
           muted
-          crossorigin="anonymous"
         ></video>
         <canvas id="demo-canvas" width="480" height="270" class="hidden-media"></canvas>
         <input
@@ -102,30 +52,30 @@
           accept="video/mp4,video/webm,video/quicktime,video/ogg,video/*"
         />
 
-        <!-- ASCII Player Stage -->
+        <!-- Live ASCII Stage -->
         <section class="stage-column" id="stage-column">
           <div class="canvas-wrap" id="canvas-wrap">
             <canvas
               id="ascii-canvas"
-              aria-label="Real-time monochrome ASCII video output"
+              aria-label="Real-time ASCII video output"
             ></canvas>
 
-            <!-- 1-click Play Overlay if browser blocks autoplay -->
+            <!-- 1-click Play Overlay if autoplay is blocked -->
             <div class="overlay hidden" id="autoplay-overlay">
               <button type="button" class="btn btn-play-overlay" id="overlay-play-btn">
-                Play ASCII Video
+                Play Video
               </button>
             </div>
 
             <!-- Drag-and-drop overlay -->
             <div class="overlay hidden" id="drop-overlay">
-              <p class="overlay-title">Drop video file to preview</p>
-              <p class="overlay-sub">MP4, WebM, MOV, or OGG</p>
+              <p class="overlay-title">Drop a video file to load</p>
+              <p class="overlay-sub">MP4, WebM, MOV, or OGG — stays local in your browser</p>
             </div>
 
             <!-- Loading overlay -->
             <div class="overlay hidden" id="loading-overlay">
-              <p class="overlay-sub">Loading shared video…</p>
+              <p class="overlay-sub">Loading video…</p>
             </div>
 
             <!-- Error overlay -->
@@ -133,13 +83,13 @@
               <div class="error-box">
                 <p class="overlay-title">Video unavailable</p>
                 <p class="overlay-sub" id="error-overlay-msg">
-                  Unable to load this video stream.
+                  Unable to play this video format in your browser.
                 </p>
               </div>
             </div>
           </div>
 
-          <!-- Transport Bar -->
+          <!-- Transport Controls -->
           <div class="transport">
             <div class="scrub-track hidden" id="scrub-track">
               <div class="scrub-bg">
@@ -203,13 +153,13 @@
           </div>
         </section>
 
-        <!-- Right Sidebar (Creator Mode Only) -->
-        <aside class="sidebar" id="sidebar" aria-label="Upload and ASCII settings">
-          <!-- Cloudinary Upload & Share Link -->
+        <!-- Right Sidebar -->
+        <aside class="sidebar" aria-label="Source, export, and ASCII filter controls">
+          <!-- Source Video -->
           <section class="panel-section">
             <div class="section-head">
-              <h2>Upload &amp; Share</h2>
-              <span class="subtle-text">Cloudinary</span>
+              <h2>Source</h2>
+              <span class="subtle-text">Local browser processing</span>
             </div>
 
             <button type="button" class="drop-btn" id="pick-file-btn">
@@ -224,51 +174,82 @@
                 <button type="button" class="text-tab" data-demo="eclipse">Eclipse</button>
               </div>
             </div>
-
-            <button type="button" class="btn btn-primary btn-block hidden" id="upload-share-btn">
-              Retry Upload
-            </button>
-
-            <div class="progress-wrap hidden" id="progress-wrap">
-              <div class="progress-bar" id="progress-bar"></div>
-            </div>
-
-            <p class="feedback-text hidden" id="upload-feedback"></p>
-
-            <div class="share-result hidden" id="share-result">
-              <p class="share-label">Shareable ASCII link</p>
-              <p class="share-url" id="share-url-text"></p>
-              <div class="share-btn-grid">
-                <button type="button" class="btn btn-primary btn-sm" id="copy-link-btn">
-                  Copy Link
-                </button>
-                <a href="./index.html" class="btn btn-outline btn-sm" id="open-link-btn">
-                  Open Link
-                </a>
-              </div>
-            </div>
           </section>
 
-          <!-- Look & Color Controls -->
+          <!-- Client-Side Export -->
           <section class="panel-section">
             <div class="section-head">
-              <h2>Playback Look</h2>
+              <h2>Export</h2>
+              <span class="subtle-text" id="export-format-hint">PNG &amp; MP4</span>
+            </div>
+
+            <div class="export-grid">
+              <button type="button" class="btn btn-outline" id="export-png-btn">
+                Save PNG
+              </button>
+              <button type="button" class="btn btn-primary" id="export-video-btn">
+                Export MP4
+              </button>
+            </div>
+
+            <div class="progress-wrap hidden" id="record-progress-wrap">
+              <div class="progress-bar" id="record-progress-bar"></div>
+            </div>
+
+            <p class="status-text hidden" id="export-status"></p>
+          </section>
+
+          <!-- Extended Color Modes & Filters -->
+          <section class="panel-section">
+            <div class="section-head">
+              <h2>Color Mode</h2>
               <button type="button" class="link-btn" id="reset-btn">Reset</button>
             </div>
 
-            <div class="field-group">
-              <span class="field-label">Color mode</span>
-              <div class="segmented segmented-full" role="group" aria-label="Color mode">
-                <button type="button" class="seg-btn active" id="mode-mono">Monochrome</button>
-                <button type="button" class="seg-btn" id="mode-rgb">RGB Color</button>
-              </div>
+            <div class="mode-grid" id="mode-grid" role="group" aria-label="Color mode filters">
+              <button type="button" class="mode-btn active" data-mode="mono">
+                <span class="mode-swatch sw-mono" aria-hidden="true"></span>
+                <span>Mono</span>
+              </button>
+              <button type="button" class="mode-btn" data-mode="rgb">
+                <span class="mode-swatch sw-rgb" aria-hidden="true"></span>
+                <span>RGB</span>
+              </button>
+              <button type="button" class="mode-btn" data-mode="sepia">
+                <span class="mode-swatch sw-sepia" aria-hidden="true"></span>
+                <span>Sepia</span>
+              </button>
+              <button type="button" class="mode-btn" data-mode="warm">
+                <span class="mode-swatch sw-warm" aria-hidden="true"></span>
+                <span>Warm</span>
+              </button>
+              <button type="button" class="mode-btn" data-mode="cool">
+                <span class="mode-swatch sw-cool" aria-hidden="true"></span>
+                <span>Cool</span>
+              </button>
+              <button type="button" class="mode-btn" data-mode="amber">
+                <span class="mode-swatch sw-amber" aria-hidden="true"></span>
+                <span>Amber</span>
+              </button>
+              <button type="button" class="mode-btn" data-mode="phosphor">
+                <span class="mode-swatch sw-phosphor" aria-hidden="true"></span>
+                <span>Green</span>
+              </button>
+              <button type="button" class="mode-btn" data-mode="duotone">
+                <span class="mode-swatch sw-duotone" aria-hidden="true"></span>
+                <span>Duotone</span>
+              </button>
+              <button type="button" class="mode-btn" data-mode="posterize">
+                <span class="mode-swatch sw-posterize" aria-hidden="true"></span>
+                <span>Posterize</span>
+              </button>
             </div>
 
-            <div class="two-col">
+            <div class="two-col mt-3">
               <button type="button" class="btn btn-outline btn-sm" id="invert-btn" aria-pressed="false">
                 Invert
               </button>
-              <select id="sidebar-speed" class="select-sm" aria-label="Default speed">
+              <select id="sidebar-speed" class="select-sm" aria-label="Playback speed">
                 <option value="0.25">Speed 0.25×</option>
                 <option value="0.5">Speed 0.5×</option>
                 <option value="1" selected>Speed 1×</option>
@@ -294,6 +275,9 @@
               </button>
               <button type="button" class="chip-btn" data-chars=" ░▒▓█">
                 Blocks
+              </button>
+              <button type="button" class="chip-btn" data-chars=" 01">
+                Binary
               </button>
             </div>
 
