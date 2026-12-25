@@ -4,10 +4,9 @@
   "version": "1.0.0",
   "type": "module",
   "scripts": {
-    "dev": "node server.ts",
-    "build": "node -e \"import('fs').then(fs=>{fs.mkdirSync('dist',{recursive:true});for(const f of ['index.html','style.css','app.js'])fs.copyFileSync(f,'dist/'+f);console.log('Static files copied to dist/');})\"",
-    "start": "node server.ts",
+    "dev": "node --input-type=module -e \"import http from 'http';import fs from 'fs';const m={'/':['index.html','text/html'],'/index.html':['index.html','text/html'],'/style.css':['style.css','text/css'],'/script.js':['script.js','text/javascript']};http.createServer((q,r)=>{const p=(q.url||'/').split('?')[0];if(p==='/favicon.ico'){r.writeHead(204);r.end();return;}const e=m[p];if(!e){r.writeHead(404);r.end('Not Found');return;}r.writeHead(200,{'Content-Type':e[1]+'; charset=utf-8','X-Content-Type-Options':'nosniff','Cache-Control':'no-cache'});fs.createReadStream(e[0]).pipe(r);}).listen(Number(process.env.PORT||3000),'0.0.0.0',()=>console.log('Glyphstream static preview ready'));\"",
+    "build": "node -e \"import('fs').then(fs=>{fs.rmSync('dist',{recursive:true,force:true});fs.mkdirSync('dist',{recursive:true});for(const f of ['index.html','style.css','script.js'])fs.copyFileSync(f,'dist/'+f);console.log('Static files copied to dist/');})\"",
     "clean": "rm -rf dist",
-    "lint": "node --check app.js && node --check server.ts"
+    "lint": "node --check script.js"
   }
 }

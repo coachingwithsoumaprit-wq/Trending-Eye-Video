@@ -1,6 +1,8 @@
 (function () {
   'use strict';
 
+  if (typeof window === 'undefined' || typeof document === 'undefined') return;
+
   const DEMO_WIDTH = 480;
   const DEMO_HEIGHT = 270;
 
