@@ -1,0 +1,356 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Glyphstream — Monochrome ASCII Video Player</title>
+    <meta
+      name="description"
+      content="Upload a video to Cloudinary and share a real-time monochrome ASCII playback link. Zero-build static HTML, CSS, and JavaScript."
+    />
+    <meta property="og:title" content="Glyphstream — Monochrome ASCII Video Player" />
+    <meta
+      property="og:description"
+      content="Upload a video to Cloudinary and share a real-time monochrome ASCII playback link."
+    />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Manrope:wght@600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <div id="app" class="app-shell">
+      <!-- Top Header -->
+      <header class="topbar" id="creator-header">
+        <a href="./index.html" class="brand" id="brand-link">Glyphstream</a>
+        <div class="topbar-meta" id="header-status">Monochrome ASCII</div>
+        <button type="button" class="btn btn-primary" id="header-upload-btn">
+          Select Video
+        </button>
+      </header>
+
+      <!-- Minimal Viewer Header (shown when opened via share link) -->
+      <header class="topbar topbar-viewer hidden" id="viewer-header">
+        <div class="viewer-title-group">
+          <a href="./index.html" class="brand brand-sm">Glyphstream</a>
+          <span class="sep" aria-hidden="true">/</span>
+          <span class="viewer-name" id="viewer-video-name">Shared Video</span>
+        </div>
+        <div class="viewer-actions">
+          <button type="button" class="btn btn-ghost" id="viewer-adjust-btn" aria-expanded="false">
+            Adjust
+          </button>
+          <button type="button" class="btn btn-primary" id="viewer-copy-btn">
+            Copy Link
+          </button>
+          <a href="./index.html" class="btn btn-ghost">New</a>
+        </div>
+      </header>
+
+      <!-- Collapsible Viewer Controls Strip -->
+      <div class="viewer-drawer hidden" id="viewer-drawer">
+        <div class="drawer-inner">
+          <div class="segmented" role="group" aria-label="Color mode">
+            <button type="button" class="seg-btn active" data-color="mono" id="v-mode-mono">Mono</button>
+            <button type="button" class="seg-btn" data-color="rgb" id="v-mode-rgb">RGB</button>
+          </div>
+          <button type="button" class="btn btn-outline btn-sm" id="v-invert-btn" aria-pressed="false">
+            Invert
+          </button>
+          <label class="inline-slider">
+            <span>Cols</span>
+            <input type="range" id="v-cols" min="48" max="180" step="2" value="112" />
+            <span class="mono-val" id="v-cols-val">112</span>
+          </label>
+          <label class="inline-slider">
+            <span>Aspect</span>
+            <input type="range" id="v-aspect" min="0.35" max="0.85" step="0.01" value="0.54" />
+            <span class="mono-val" id="v-aspect-val">0.54</span>
+          </label>
+          <select id="v-speed" class="select-sm" aria-label="Playback speed">
+            <option value="0.25">0.25×</option>
+            <option value="0.5">0.5×</option>
+            <option value="1" selected>1×</option>
+            <option value="1.25">1.25×</option>
+            <option value="1.5">1.5×</option>
+            <option value="2">2×</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Main Workspace -->
+      <main class="workspace" id="workspace">
+        <!-- Hidden Video & Offscreen Demo Canvas -->
+        <video
+          id="source-video"
+          class="hidden-media"
+          playsinline
+          loop
+          muted
+          crossorigin="anonymous"
+        ></video>
+        <canvas id="demo-canvas" width="480" height="270" class="hidden-media"></canvas>
+        <input
+          type="file"
+          id="file-input"
+          class="hidden-media"
+          accept="video/mp4,video/webm,video/quicktime,video/ogg,video/*"
+        />
+
+        <!-- ASCII Player Stage -->
+        <section class="stage-column" id="stage-column">
+          <div class="canvas-wrap" id="canvas-wrap">
+            <canvas
+              id="ascii-canvas"
+              aria-label="Real-time monochrome ASCII video output"
+            ></canvas>
+
+            <!-- 1-click Play Overlay if browser blocks autoplay -->
+            <div class="overlay hidden" id="autoplay-overlay">
+              <button type="button" class="btn btn-play-overlay" id="overlay-play-btn">
+                Play ASCII Video
+              </button>
+            </div>
+
+            <!-- Drag-and-drop overlay -->
+            <div class="overlay hidden" id="drop-overlay">
+              <p class="overlay-title">Drop video file to preview</p>
+              <p class="overlay-sub">MP4, WebM, MOV, or OGG</p>
+            </div>
+
+            <!-- Loading overlay -->
+            <div class="overlay hidden" id="loading-overlay">
+              <p class="overlay-sub">Loading shared video…</p>
+            </div>
+
+            <!-- Error overlay -->
+            <div class="overlay hidden" id="error-overlay">
+              <div class="error-box">
+                <p class="overlay-title">Video unavailable</p>
+                <p class="overlay-sub" id="error-overlay-msg">
+                  Unable to load this video stream.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Transport Bar -->
+          <div class="transport">
+            <div class="scrub-track hidden" id="scrub-track">
+              <div class="scrub-bg">
+                <div class="scrub-fill" id="scrub-fill"></div>
+              </div>
+              <input
+                type="range"
+                id="scrub-input"
+                class="scrub-input"
+                min="0"
+                max="1"
+                step="0.05"
+                value="0"
+                aria-label="Seek video timeline"
+              />
+            </div>
+
+            <div class="transport-row">
+              <div class="transport-left">
+                <button type="button" class="icon-btn icon-btn-filled" id="play-btn" aria-label="Pause">
+                  Pause
+                </button>
+                <button type="button" class="icon-btn" id="restart-btn" aria-label="Restart">
+                  Restart
+                </button>
+                <button
+                  type="button"
+                  class="icon-btn active"
+                  id="loop-btn"
+                  aria-label="Toggle loop"
+                  aria-pressed="true"
+                >
+                  Loop
+                </button>
+                <button
+                  type="button"
+                  class="icon-btn hidden"
+                  id="mute-btn"
+                  aria-label="Unmute audio"
+                >
+                  Unmute
+                </button>
+                <span class="timecode" id="timecode">Demo · Knot</span>
+              </div>
+
+              <div class="transport-right">
+                <span class="grid-readout" id="grid-readout"></span>
+                <select id="transport-speed" class="select-sm" aria-label="Playback speed">
+                  <option value="0.25">0.25×</option>
+                  <option value="0.5">0.5×</option>
+                  <option value="1" selected>1×</option>
+                  <option value="1.25">1.25×</option>
+                  <option value="1.5">1.5×</option>
+                  <option value="2">2×</option>
+                </select>
+                <button type="button" class="btn btn-outline btn-sm" id="fullscreen-btn">
+                  Fullscreen
+                </button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Right Sidebar (Creator Mode Only) -->
+        <aside class="sidebar" id="sidebar" aria-label="Upload and ASCII settings">
+          <!-- Cloudinary Upload & Share Link -->
+          <section class="panel-section">
+            <div class="section-head">
+              <h2>Upload &amp; Share</h2>
+              <span class="subtle-text">Cloudinary</span>
+            </div>
+
+            <button type="button" class="drop-btn" id="pick-file-btn">
+              <span id="pick-file-label">Select or drop a video file</span>
+            </button>
+
+            <div class="file-meta-row">
+              <span id="file-meta-text" class="subtle-text">MP4, WebM, MOV, or OGG</span>
+              <div class="demo-switcher" id="demo-switcher">
+                <button type="button" class="text-tab active" data-demo="knot">Knot</button>
+                <button type="button" class="text-tab" data-demo="waves">Waves</button>
+                <button type="button" class="text-tab" data-demo="eclipse">Eclipse</button>
+              </div>
+            </div>
+
+            <button type="button" class="btn btn-primary btn-block hidden" id="upload-share-btn">
+              Retry Upload
+            </button>
+
+            <div class="progress-wrap hidden" id="progress-wrap">
+              <div class="progress-bar" id="progress-bar"></div>
+            </div>
+
+            <p class="feedback-text hidden" id="upload-feedback"></p>
+
+            <div class="share-result hidden" id="share-result">
+              <p class="share-label">Shareable ASCII link</p>
+              <p class="share-url" id="share-url-text"></p>
+              <div class="share-btn-grid">
+                <button type="button" class="btn btn-primary btn-sm" id="copy-link-btn">
+                  Copy Link
+                </button>
+                <a href="./index.html" class="btn btn-outline btn-sm" id="open-link-btn">
+                  Open Link
+                </a>
+              </div>
+            </div>
+          </section>
+
+          <!-- Look & Color Controls -->
+          <section class="panel-section">
+            <div class="section-head">
+              <h2>Playback Look</h2>
+              <button type="button" class="link-btn" id="reset-btn">Reset</button>
+            </div>
+
+            <div class="field-group">
+              <span class="field-label">Color mode</span>
+              <div class="segmented segmented-full" role="group" aria-label="Color mode">
+                <button type="button" class="seg-btn active" id="mode-mono">Monochrome</button>
+                <button type="button" class="seg-btn" id="mode-rgb">RGB Color</button>
+              </div>
+            </div>
+
+            <div class="two-col">
+              <button type="button" class="btn btn-outline btn-sm" id="invert-btn" aria-pressed="false">
+                Invert
+              </button>
+              <select id="sidebar-speed" class="select-sm" aria-label="Default speed">
+                <option value="0.25">Speed 0.25×</option>
+                <option value="0.5">Speed 0.5×</option>
+                <option value="1" selected>Speed 1×</option>
+                <option value="1.25">Speed 1.25×</option>
+                <option value="1.5">Speed 1.5×</option>
+                <option value="2">Speed 2×</option>
+              </select>
+            </div>
+          </section>
+
+          <!-- Character Ramp -->
+          <section class="panel-section">
+            <div class="section-head">
+              <h2>Characters</h2>
+            </div>
+
+            <div class="preset-row" id="preset-row">
+              <button type="button" class="chip-btn active" data-chars=" .:;i!+*oxOX#%MW@">
+                Classic
+              </button>
+              <button type="button" class="chip-btn" data-chars=" .:-=+*#%@">
+                Minimal
+              </button>
+              <button type="button" class="chip-btn" data-chars=" ░▒▓█">
+                Blocks
+              </button>
+            </div>
+
+            <input
+              type="text"
+              id="charset-input"
+              class="text-input mono-input mt-2"
+              value=" .:;i!+*oxOX#%MW@"
+              aria-label="ASCII characters from dark to light"
+            />
+          </section>
+
+          <!-- Sliders -->
+          <section class="panel-section panel-section-last">
+            <div class="section-head">
+              <h2>Tuning</h2>
+            </div>
+
+            <div class="slider-group">
+              <div class="slider-head">
+                <label for="cols-slider">Resolution</label>
+                <span class="mono-val" id="cols-val">112 cols</span>
+              </div>
+              <input type="range" id="cols-slider" min="48" max="180" step="2" value="112" />
+            </div>
+
+            <div class="slider-group">
+              <div class="slider-head">
+                <label for="aspect-slider">Aspect ratio</label>
+                <span class="mono-val" id="aspect-val">0.54</span>
+              </div>
+              <input type="range" id="aspect-slider" min="0.35" max="0.85" step="0.01" value="0.54" />
+            </div>
+
+            <div class="slider-group">
+              <div class="slider-head">
+                <label for="contrast-slider">Contrast</label>
+                <span class="mono-val" id="contrast-val">1.15</span>
+              </div>
+              <input type="range" id="contrast-slider" min="0.3" max="2.6" step="0.05" value="1.15" />
+            </div>
+
+            <div class="slider-group">
+              <div class="slider-head">
+                <label for="brightness-slider">Brightness</label>
+                <span class="mono-val" id="brightness-val">0</span>
+              </div>
+              <input type="range" id="brightness-slider" min="-80" max="80" step="2" value="0" />
+            </div>
+          </section>
+        </aside>
+      </main>
+
+      <!-- Toast -->
+      <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
+    </div>
+
+    <script src="./app.js"></script>
+  </body>
+</html>

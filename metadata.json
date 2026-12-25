@@ -1,0 +1,6 @@
+{
+  "name": "Glyphstream",
+  "description": "Real-time video-to-ASCII art studio with HTML5 canvas luminance processing, dual DOM and canvas renderers, and server-proxied ImgBB media hosting.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
